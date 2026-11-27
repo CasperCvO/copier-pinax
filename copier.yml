@@ -1,0 +1,54 @@
+_min_copier_version: "9.13.1"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+_templates_suffix: .jinja
+
+project_name:
+  type: str
+  help: Human-readable workspace name.
+  default: Document Ingestion
+
+project_slug:
+  type: str
+  help: Lowercase Python package/project slug using letters, numbers, and underscores.
+  default: "{{ project_name | lower | replace(' ', '_') | replace('-', '_') }}"
+  validator: >-
+    {%- set keywords = ['and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield'] -%}
+    {%- if not project_slug.isascii() or not project_slug.isidentifier() or project_slug != project_slug | lower or project_slug in keywords -%}
+    Use a lowercase ASCII Python identifier that is not a keyword (for example, document_ingestion).
+    {%- endif -%}
+
+organization_name:
+  type: str
+  help: Organization operating the ingestion workspace.
+  default: Enterprise Architecture
+
+confidentiality:
+  type: str
+  help: Classification displayed in workspace documentation.
+  choices:
+    Internal: internal
+    Confidential: confidential
+    Restricted: restricted
+  default: confidential
+
+python_version:
+  type: str
+  help: Minimum supported Python version (Pinax requires 3.13).
+  choices:
+    Python 3.13: "3.13"
+  default: "3.13"
+  validator: >-
+    {%- if python_version != '3.13' -%}
+    Pinax workspaces require Python 3.13.
+    {%- endif -%}
+
+pinax_git_url:
+  type: str
+  help: Git URL for the pinax package.
+  default: https://github.com/CasperCvO/pinax.git
+
+pinax_tag:
+  type: str
+  help: Git tag to pin pinax to.
+  default: v0.1.0

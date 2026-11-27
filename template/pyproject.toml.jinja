@@ -1,0 +1,31 @@
+[project]
+name = "{{ project_slug | replace('_', '-') }}"
+version = "0.1.0"
+description = {{ (project_name ~ " — Pinax document ingestion workspace") | tojson }}
+readme = "README.md"
+requires-python = ">={{ python_version }}"
+dependencies = [
+    "pinax[ui]",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+    "ruff>=0.11,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+pinax = { git = {{ pinax_git_url | tojson }}, tag = {{ pinax_tag | tojson }} }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py{{ python_version | replace('.', '') }}"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]

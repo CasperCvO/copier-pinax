@@ -1,0 +1,26 @@
+sync:
+    uv sync
+
+init:
+    uv run pinax init
+
+crawl:
+    uv run pinax crawl
+
+triage:
+    uv run pinax triage
+
+extract:
+    uv run pinax extract
+
+review:
+    uv run pinax review
+
+publish:
+    uv run pinax publish
+
+test:
+    uv run pytest
+
+lint:
+    uv run ruff check .

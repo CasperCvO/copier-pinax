@@ -1,0 +1,64 @@
+# {{ project_name }}
+
+Pinax document ingestion and curation workspace for **{{ organization_name }}** (classification: **{{ confidentiality | upper }}**).
+
+## Platform & security policy
+
+- **Target OS:** Linux / Fedora (POSIX `fcntl.flock` state locking and atomic `data/current` symlink flips; run one operator process per checkout).
+- **Local-first extraction:** `vision_enabled` is `false` (`vision_mode="off"`). No document content is sent to external vision APIs.
+- **Tmpfs policy (`TMPDIR`):** `pinax extract` fetches each approved revision into a temporary directory. If source material must never reach swap-backed disk, set `TMPDIR` to a `tmpfs` mount before running `extract` (note that `SIGKILL` or power loss can leave scratch files behind outside `finally` cleanup).
+- **Trackable governance state:** `data/.gitignore` ignores `data/processed/`, `data/current`, and `data/state/.lock`, while keeping `data/etl.yml` and `data/state/{triage.csv,review.csv,manifest.yml}` trackable in an access-controlled Git repository.
+
+## Operator workflow
+
+```bash
+uv sync
+just init       # creates data/etl.yml and data/state/{triage.csv,manifest.yml} if missing
+```
+
+Configure document sources in `data/etl.yml` (local directories must be absolute, outside `data/`, and free of symlinks; `rclone` sources use metadata listing and single-file `copyto` only):
+
+```yaml
+sources:
+  - id: local_docs
+    kind: local
+    root: /absolute/path/to/documents
+  - id: sharepoint
+    kind: rclone
+    root: account:folder
+```
+
+Then run the gated pipeline:
+
+```bash
+just crawl      # metadata-only inventory snapshot
+just triage     # Gate 1 Marimo UI: approve or ignore pending revisions
+just extract    # fetch approved revisions once into staged Markdown
+just review     # Gate 2 Marimo UI: mark revisions ready or superseded
+just publish    # build immutable release and repoint data/current
+```
+
+## Read-only handoff to downstream Archon projects
+
+`just publish` builds an immutable Evidence Release Contract (`schema_version: 2`) at `data/processed/etl/releases/<digest>/` and flips `data/current` to point to it. Each release contains:
+
+- `release.json` (`schema_version`, `release_digest`, `built_at`, `document_count`, `vision_enabled`, `sources`)
+- `extracted/<stem>--<doc8>-<md12>.md`
+- `indices/catalog.json`, `indices/visuals.json`, `indices/sections.parquet`
+
+Expose **only** `data/current` read-only to the downstream `copier-archon` analysis workspace:
+
+```bash
+# Option A: Read-only bind mount into the Archon project's default corpus path
+sudo mount --bind -o ro "$(realpath data/current)" /path/to/archon-project/data/corpus
+
+# Option B: Immutable read-only copy
+cp -rL data/current /path/to/archon-project/data/corpus
+chmod -R a-w /path/to/archon-project/data/corpus
+```
+
+Alternatively, point `ARCHON_CORPUS_DIR` in the Archon project's `.env` file to a read-only release directory.
+
+## Template
+
+Generated with [Copier](https://github.com/copier-org/copier).
