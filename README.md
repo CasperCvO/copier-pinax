@@ -7,14 +7,16 @@ Thin Copier template for per-engagement [Pinax](https://github.com/CasperCvO/pin
 ## Create a workspace
 
 ```bash
-uv sync --python 3.13
-uv run copier copy . ../my-ingestion-workspace
+uvx copier copy <template-url-or-path> ../my-ingestion-workspace
 ```
+
+Copier stores generation answers in `.copier-answers.yml` (`_src_path` and `_commit`) so tagged template releases can later be applied with `copier update`. Avoid passing `.` from a local checkout — pass a Git URL or an absolute path such as `"$PWD"` instead.
 
 For local testing against a sibling `pinax` checkout before pushing a tag to GitHub:
 
 ```bash
-uv run copier copy --defaults -d pinax_git_url=file:///home/casper/Projects/pinax . ../my-ingestion-workspace
+uv sync --python 3.13
+uv run copier copy --defaults -d pinax_git_url=file:///home/casper/Projects/pinax "$PWD" ../my-ingestion-workspace
 ```
 
 In the generated workspace:
